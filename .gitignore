@@ -4,3 +4,4 @@ data/
 *.db
 error.log
 .env
+.bot_token

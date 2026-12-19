@@ -12,7 +12,7 @@ if not BOT_TOKEN:
 
 ADMIN_ID = 8221980557
 ADMIN_NAME = "Elon musk"
-BOT_VERSION = "v48.0"
+BOT_VERSION = "v49.0"
 
 DB_PATH = "data/potbal.db"
 

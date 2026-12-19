@@ -14,6 +14,9 @@ async def setup_scheduler(application):
     # پاکسازی نیمه‌شب
     application.job_queue.run_daily(daily_cleanup, time=dt_time(hour=0, minute=0, tzinfo=tz), name="daily_cleanup")
 
+    # ★★★ بکاپ روزانه دیتابیس برای ادمین - هر روز ساعت 12 ظهر به وقت تهران ★★★
+    application.job_queue.run_daily(daily_db_backup, time=dt_time(hour=12, minute=0, tzinfo=tz), name="daily_db_backup")
+
     # پیام انگیزشی هر ۸ ساعت
     application.job_queue.run_repeating(motivational_message, interval=cfg.MOTIVATIONAL_INTERVAL_HOURS * 3600, first=3600, name="motivational")
 
@@ -24,6 +27,7 @@ async def setup_scheduler(application):
     application.job_queue.run_repeating(check_wc_scheduled_matches, interval=30, first=15, name="wc_match_start_check")
 
     logging.info("Schedulers setup done (Tehran timezone)")
+    logging.info("Daily DB backup job registered (12:00 Tehran)")
 
 
 async def check_wc_registration_timeout(context):
@@ -90,3 +94,34 @@ async def motivational_message(context):
             await asyncio.sleep(0.5)
         except:
             pass
+
+
+async def daily_db_backup(context):
+    """بکاپ روزانه دیتابیس - هر روز ساعت 12 ظهر برای ادمین ارسال می‌شود"""
+    try:
+        from pathlib import Path
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        db_file = Path(cfg.DB_PATH)
+        if not db_file.exists():
+            logging.warning("daily_db_backup: فایل دیتابیس پیدا نشد")
+            return
+        date_str = datetime.now(ZoneInfo("Asia/Tehran")).strftime("%Y-%m-%d")
+        size_kb = db_file.stat().st_size // 1024
+        with open(db_file, "rb") as f:
+            await context.bot.send_document(
+                chat_id=cfg.ADMIN_ID,
+                document=f,
+                filename=f"potbal-backup-{date_str}.db",
+                caption=(
+                    f"💾 *بکاپ روزانه دیتابیس پاتبال*\n"
+                    f"━━━━━━━━━━━━━━━━━━━━\n"
+                    f"📅 تاریخ: {date_str}\n"
+                    f"📦 حجم: {size_kb} KB\n\n"
+                    f"🔒 هر روز ساعت 12 خودکار میاد!"
+                ),
+                parse_mode='Markdown',
+            )
+        logging.info(f"Daily DB backup sent to admin ({date_str}, {size_kb} KB)")
+    except Exception as e:
+        logging.error(f"daily_db_backup error: {e}")
