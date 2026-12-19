@@ -45,6 +45,7 @@ jobs:
 
       - name: Run bot (auto-restart chain)
         env:
+          PYTHONUNBUFFERED: "1"
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DATA_TOKEN: ${{ secrets.DATA_TOKEN }}
